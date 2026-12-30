@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.CategoryMapper">
+
+    <resultMap type="com.ruoyi.common.pojo.Category" id="CategoryResult">
+        <id     property="id"           column="id"            />
+        <result property="name" column="name"          />
+    </resultMap>
+
+    <sql id="selectCategoryVo">
+        select id, name from sys_category
+    </sql>
+
+    <!-- 查询所有工作类别 -->
+    <select id="getAll" parameterType="com.ruoyi.common.pojo.Category" resultMap="CategoryResult">
+        select  * from sys_category
+        <where>
+            <if test="name != null and name != ''">
+                AND name like concat('%', #{name}, '%')
+            </if>
+        </where>
+        order by id asc
+    </select>
+
+    <!-- 新增工作类别 -->
+    <insert id="add" parameterType="com.ruoyi.common.pojo.Category">
+        insert into sys_category (name)
+        values (#{name})
+    </insert>
+
+    <!-- 删除工作类别 -->
+    <delete id="deleteCategory" parameterType="Integer">
+        delete from sys_category where id = #{id}
+    </delete>
+
+    <!-- 根据ID查询工作类别 -->
+    <select id="getByCategoryId" parameterType="Integer" resultMap="CategoryResult">
+        select  * from sys_category
+        where id = #{id}
+    </select>
+
+    <!-- 修改工作类别 -->
+    <update id="updateCategory" parameterType="com.ruoyi.common.pojo.Category">
+        update sys_category
+        set name = #{name}
+        where id = #{id}
+    </update>
+
+    <!-- 获取所有工作类别 -->
+    <select id="selectAllCategory" resultMap="CategoryResult">
+        select  * from sys_category
+        order by id asc
+    </select>
+</mapper>

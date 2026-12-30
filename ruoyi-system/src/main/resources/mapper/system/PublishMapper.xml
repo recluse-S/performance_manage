@@ -1,0 +1,716 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.PublishMapper">
+
+    <resultMap type="com.ruoyi.common.pojo.Publish" id="PublishResult">
+        <id     property="id"     column="id"     />
+        <result property="kinds"   column="kinds"   />
+        <result property="yearQuarter" column="year_quarter"/>
+        <result property="leaderNames"   column="leader_names"   />
+        <result property="leaderId" column="leader_id"/>
+        <result property="nickName" column="nick_name"/>
+        <result property="score" column="score"/>
+        <result property="userId"  column="user_id"/>
+         <result property="status"     column="status"      />
+         <result property="identityType"     column="identity_type"      />
+         <result property="employeeId"     column="employee_id"      />
+        <result property="count"     column="count"      />
+        <result property="createBy"   column="create_by"   />
+        <result column="political_score" property="politicalScore" jdbcType="DECIMAL"/>
+        <result column="workload_score" property="workloadScore" jdbcType="DOUBLE"/>
+        <result column="bonus_points" property="bonusPoints" jdbcType="DECIMAL"/>
+        <result column="democratic_score" property="democraticScore" jdbcType="DECIMAL"/>
+        <result column="quilt_score" property="quiltScore" jdbcType="DOUBLE"/>
+        <result column="total_score" property="totalScore" jdbcType="DECIMAL"/>
+        <result property="createTime" column="create_time" />
+        <result property="updateBy"   column="update_by"   />
+        <result property="updateTime" column="update_time" />
+        <result property="remark" column="remark" />
+        <result property="rnId" column="rn_id"/>
+    </resultMap>
+
+<resultMap type="com.ruoyi.common.pojo.DemocraticEvaluation" id="DemocraticEvaluationResult">
+        <id     property="id"     column="id"     />
+        <result property="voterId"   column="voter_id"   />
+        <result property="yearQuarter" column="year_quarter"/>
+        <result property="rateeId"     column="ratee_id"      />
+        <result property="rnId" column="rn_id"/>
+       <result property="count" column="count"/>
+        <result property="kind" column="kind"/>
+        <result property="score"     column="score"      />
+        <result property="nickName"     column="nick_name"/>
+        <result property="userId"     column="user_id"/>
+        <result property="voteTime" column="vote_time"/>
+        <result property="createBy"   column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy"   column="update_by"/>
+        <result property="updateTime" column="update_time" />
+    </resultMap>
+
+    <select id="getAll" resultMap="PublishResult">
+        select rn.*, su.nick_name, su.user_id
+        from release_notes rn
+        left join sys_user su on su.user_id = rn.user_id
+        <where>
+            <!--    and not (rn.kinds = 2 and rn.status = 1)    -->
+            <!-- 其他查询条件 -->
+            <if test="yearQuarter != null and yearQuarter != ''">
+                and rn.year_quarter = #{yearQuarter}
+            </if>
+            <if test="kinds != null and kinds != ''">
+                and rn.kinds = #{kinds}
+            </if>
+            <if test="nickName != null and nickName != ''">
+                and nick_name like concat('%', #{nickName}, '%')
+            </if>
+        </where>
+        order by create_time DESC
+    </select>
+
+    <select id="getAll1" resultMap="PublishResult">
+        select rn.*
+        from release_notes rn
+        <where>
+            <if test="yearQuarter != null and yearQuarter != ''">
+                and  rn.year_quarter = #{yearQuarter}
+            </if>
+                and rn.kinds = 1
+        </where>
+      order by create_time DESC
+    </select>
+    <select id="getAll2" resultMap="PublishResult">
+        SELECT rn.*, su.nick_name, su.user_id
+        FROM release_notes rn
+        LEFT JOIN sys_user su ON su.user_id = rn.user_id
+        <where>
+            <if test="yearQuarter != null and yearQuarter != ''">
+                AND rn.year_quarter = #{yearQuarter}
+            </if>
+             <if test="userId != null and userId != ''">
+                AND rn.user_id = #{userId}
+            </if>
+            <if test="nickName != null and nickName != ''">
+                AND su.nick_name LIKE CONCAT('%', #{nickName}, '%')
+            </if>
+        </where>
+        ORDER BY rn.create_time DESC
+    </select>
+
+    <select id="getDE" resultMap="PublishResult">
+        SELECT
+        le_main.*,  -- 主表（员工列表）的所有字段
+        su_main.nick_name,
+        -- 季度考核相关字段
+        q.political_score,
+        q.workload_score,
+        q.democratic_score,
+        q.quilt_score,
+        IFNULL(SUM(s.points), 0) AS bonus_points,
+        (
+        IFNULL(q.political_score, 0) +
+        IFNULL(q.workload_score, 0) +
+        IFNULL(q.democratic_score, 0) +
+        IFNULL(SUM(s.points), 0) +
+        IFNULL(q.quilt_score, 0)
+        ) AS total_score,
+        -- 核心：当前员工的所有领导中文名（合并成一个字段）
+        IFNULL(
+        (SELECT GROUP_CONCAT(DISTINCT su_leader.nick_name SEPARATOR '、')
+        FROM leadership_evaluation le_leader
+        LEFT JOIN sys_user su_leader ON su_leader.user_id = le_leader.leader_id
+        -- 关联条件：员工ID一致 + 季度一致（确保是本季度的领导）
+        WHERE le_leader.employee_id = le_main.employee_id
+        AND le_leader.year_quarter = le_main.year_quarter
+        -- 可选：如果rn_id是部门ID，加上确保领导和员工同部门
+        AND le_leader.rn_id = le_main.rn_id
+        ), '无'
+        ) AS leader_names
+        FROM leadership_evaluation le_main  -- 主表：员工列表（用le_main区分自关联）
+        -- 员工本人信息关联
+        LEFT JOIN sys_user su_main ON su_main.user_id = le_main.employee_id
+        -- 季度考核分数关联
+        LEFT JOIN quarterly_assessment q
+        ON q.employee_id = le_main.employee_id
+        AND q.year_quarter = le_main.year_quarter
+        -- 加分记录关联
+        LEFT JOIN score_adjustment_statistics s
+        ON le_main.employee_id = s.employee_id
+        AND s.year_quarter = le_main.year_quarter
+        <where>
+            <!-- 列表筛选条件（按需传参） -->
+            <if test="rnId != null and rnId != ''">
+                and le_main.rn_id = #{rnId}  -- 按部门/项目筛选
+            </if>
+            <if test="yearQuarter != null and yearQuarter != ''">
+                and le_main.year_quarter = #{yearQuarter}  -- 按季度筛选（必传，确保查当前季度）
+            </if>
+            <if test="leaderId != null and leaderId != ''">
+                and le_main.leader_id = #{leaderId}  -- 按领导筛选（可选）
+            </if>
+        </where>
+        -- 分组：确保同一员工本季度的记录聚合（避免重复）
+        GROUP BY le_main.id, su_main.nick_name, q.political_score, q.workload_score,
+        q.democratic_score, q.quilt_score, q.ranking, q.assessment_result
+        ORDER BY le_main.create_time DESC
+    </select>
+
+    <select id="getallpublish" resultMap="DemocraticEvaluationResult">
+        SELECT
+        su.user_id,
+        su.nick_name,
+        de.rn_id,
+        COUNT(de.ratee_id) AS count,
+        qa.democratic_score AS score
+        FROM
+        sys_user su
+        LEFT JOIN
+        democratic_evaluation de ON su.user_id = de.ratee_id  and de.rn_id = #{rnId}
+        left join
+        quarterly_assessment qa on su.user_id =qa.employee_id and qa.year_quarter =#{yearQuarter}
+        <where>
+            su.user_id not  IN (1, 2) -- 筛选特定用户
+            <if test="nickName != null and nickName != ''">
+                AND su.nick_name LIKE CONCAT('%', #{nickName}, '%') -- 模糊查询
+            </if>
+        </where>
+        GROUP BY
+        su.user_id, de.rn_id
+        ORDER BY
+        su.user_id, rn_id;
+    </select>
+
+    <select id="getmyLe" resultMap="PublishResult">
+        SELECT le.*,su.nick_name from leadership_evaluation le
+        left join sys_user su on su.user_id = le.employee_id
+        <where>
+            <if test="nickName != null and nickName != ''">
+                AND su.nick_name LIKE CONCAT('%', #{nickName}, '%') -- 模糊查询
+            </if>
+            <if test="rnId != null and rnId != ''">
+                AND le.rn_id =#{rnId}
+            </if>
+        </where>
+    </select>
+
+    <select id="getOnele" resultMap="PublishResult">
+        select de.* from leadership_evaluation
+        <where>
+            <if test="rnId != null and rnId != ''">
+               and rn_id = #{rnId}
+            </if>
+            <if test="userId != null and userId != ''">
+               and leader_id = #{userId}
+            </if>
+        </where>
+      order by create_time DESC
+    </select>
+    <select id="getOnele1" resultMap="PublishResult">
+        select de.*,su.nick_name
+        from democratic_evaluation de
+        left join sys_user su on su.user_id = de.voter_id
+        <where>
+            <if test="userId != null and userId != ''">
+               and de.rn_id = #{userId}
+            </if>
+           <if test="nickName != null and nickName != ''">
+               AND su.nick_name LIKE CONCAT('%', #{nickName}, '%')
+           </if>
+        </where>
+      order by create_time DESC
+    </select>
+    <select id="getmyDE" resultMap="DemocraticEvaluationResult">
+        select su.*, de.*
+        from sys_user su
+        left join democratic_evaluation de on su.user_id = de.ratee_id and de.rn_id = #{rnId} and de.voter_id=#{voterId}
+        <where>
+            su.user_id not in (1, 2)
+            <!-- 使用NOT EXISTS排除角色105的用户 -->
+            and not exists (
+            select 1
+            from sys_user_role sur
+            where sur.user_id = su.user_id and sur.role_id = '105'
+            )
+            <if test="nickName != null and nickName != ''">
+                AND su.nick_name LIKE CONCAT('%', #{nickName}, '%')
+            </if>
+        </where>
+        order by su.user_id
+    </select>
+   <select id="getOneDE" resultMap="DemocraticEvaluationResult">
+        select *
+        from democratic_evaluation
+        <where>
+            <if test="id != null and id != ''">
+               and rn_id= #{id}
+            </if>
+             <if test="userId != null and userId != ''">
+               and ratee_id= #{userId}
+            </if>
+            <if test="voterId != null and voterId != ''">
+               and voter_id= #{voterId}
+            </if>
+        </where>
+    </select>
+
+  <select id="getOneDemo" resultMap="PublishResult">
+        select * from  democratic_evaluation
+        <where>
+            <if test="yearQuarter !=null and yearQuarter !=''">
+                and year_quarter=#{yearQuarter}
+            </if>
+            <if test="rateeId !=null and rateeId !=''">
+                and ratee_id=#{rateeId}
+            </if>
+        </where>
+    </select>
+
+ <select id="getPublish" resultMap="PublishResult">
+        select * from  leadership_evaluation
+        <where>
+            <if test="userId !=null and userId !=''">
+                and employee_id=#{userId}
+            </if>
+        <if test="yearQuarter !=null and yearQuarter !=''">
+                and year_quarter=#{yearQuarter}
+            </if>
+
+        </where>
+    </select>
+
+    <select id="getDemoList" resultMap="DemocraticEvaluationResult">
+        select * from sys_user
+        <where>
+            user_id not in (1, 2)  -- 添加这个条件以排除id为1和2的记录
+            <if test="nickName !=null and nickName !=''">
+                AND nick_name like concat('%', #{nickName}, '%')
+            </if>
+        </where>
+    </select>
+
+  <select id="getRole" resultType="java.lang.Integer">
+        select role_id from sys_user_role
+        <where>
+            <if test="voterId !=null and voterId !=''">
+                and user_id=#{voterId}
+            </if>
+        </where>
+    </select>
+    <select id="getAllS" resultType="integer">
+        SELECT
+            SUM(score)
+        FROM
+            democratic_evaluation
+        WHERE
+            rn_id = #{id} and ratee_id=#{rateeId} and kind =1
+    </select>
+
+ <select id="getAllS1" resultType="integer">
+        SELECT
+            SUM(score)
+        FROM
+            democratic_evaluation
+        WHERE
+            rn_id = #{id} and ratee_id=#{rateeId} and kind =2
+    </select>
+
+    <select id="getp" resultType="Integer">
+        SELECT
+            COUNT(*)
+        FROM
+            sys_user su
+                left join sys_user_role sur on su.user_id=sur.user_id
+        where su.user_id not in (1, 2)
+          and not exists (
+                select 1
+                from sys_user_role sur
+                where sur.user_id = su.user_id and sur.role_id = '105'
+            )
+          and sur.role_id !=105
+    </select>
+
+  <select id="getCount" resultType="Integer">
+        SELECT
+            COUNT(*)
+        FROM
+            democratic_evaluation
+        WHERE
+            rn_id = #{id} and ratee_id=#{userId} and kind =1
+    </select>
+    <select id="getre" resultType="string">
+        SELECT
+            year_quarter
+        FROM
+            release_notes
+        WHERE
+            id = #{rnId}
+    </select>
+
+ <select id="getCount1" resultType="Integer">
+        SELECT
+            COUNT(*)
+        FROM
+            democratic_evaluation
+        WHERE
+            rn_id = #{id} and ratee_id=#{userId} and kind =2
+    </select>
+
+ <select id="getg" resultType="Integer">
+        SELECT
+            COUNT(*)
+        FROM
+            democratic_evaluation
+        WHERE
+            rn_id = #{id} and voter_id=#{voterId}  AND score IN (10, 20)
+ </select>
+
+
+
+<select id="geta" resultType="Integer">
+        SELECT
+            COUNT(*)
+        FROM
+            democratic_evaluation
+        WHERE
+            rn_id = #{id} and voter_id=#{voterId}
+    </select>
+
+    <select id="getPublishbyid" resultType="string">
+        SELECT
+            `year_quarter`
+        FROM
+            release_notes
+        WHERE
+            id = #{id}
+    </select>
+
+
+    <select id="getOne" resultMap="PublishResult">
+        select * from  release_notes
+        <where>
+            <if test="yearQuarter !=null and yearQuarter !=''">
+                and year_quarter=#{yearQuarter}
+            </if>
+            <if test="kinds !=null and kinds !=''">
+                and kinds=#{kinds}
+            </if>
+            <if test="userId !=null and userId !=''">
+                and user_id=#{userId}
+            </if>
+             <if test="id !=null and id !=''">
+                and id=#{id}
+            </if>
+             <if test="leaderId !=null and leaderId !=''">
+                and user_id=#{leaderId}
+            </if>
+            <if test="identityType !=null and identityType !=''">
+                and identity_type=#{identityType}
+            </if>
+        </where>
+    </select>
+    <select id="getone" resultMap="PublishResult">
+        select * from  release_notes
+        where id=#{id}
+    </select>
+
+     <select id="getOne1" resultMap="PublishResult">
+        select * from  leadership_evaluation
+        <where>
+            <if test="yearQuarter !=null and yearQuarter !=''">
+                and year_quarter=#{yearQuarter}
+            </if>
+            <if test="rnId !=null and rnId !=''">
+                and rn_id=#{rnId}
+            </if>
+            <if test="kinds !=null and kinds !=''">
+                and kinds=#{kinds}
+            </if>
+            <if test="leaderId !=null and leaderId !=''">
+                and leader_id=#{leaderId}
+            </if>
+            <if test="projectMemberId !=null and projectMemberId !=''">
+                and employee_id=#{projectMemberId}
+            </if>
+               <if test="employeeId !=null and employeeId !=''">
+                and employee_id=#{employeeId}
+            </if>
+             <if test="id !=null and id !=''">
+                and id=#{id}
+            </if>
+             <if test="identityType !=null and identityType !=''">
+                and identity_type=#{identityType}
+            </if>
+        </where>
+    </select>
+
+    <select id="getmygood" resultType="double">
+        SELECT
+        -- 核心逻辑：优秀人数 ÷ 总人数，保留4位小数，除数为0时返回0
+        ROUND(
+        SUM(
+        CASE
+        -- 优秀条件：身份类型2/5且分数≥36，或其他身份类型分数≥18
+        WHEN (le.identity_type IN (2, 5) AND le.score &gt;= 36)
+        OR (le.identity_type NOT IN (2, 5) AND le.score &gt;= 18)
+        THEN 1  -- 优秀人数计数+1
+        ELSE 0  -- 非优秀不计入
+        END
+        ) / NULLIF(COUNT(DISTINCT le.employee_id), 0),  -- 总人数（去重员工ID，避免重复统计）
+        2  -- 保留4位小数（如 0.3333 表示 33.33%）
+        ) AS excellent_ratio
+        FROM leadership_evaluation le
+        <where>
+            le.rn_id = #{rnId}
+        </where>
+    </select>
+
+    <select id="countMyExcellenceDE1" resultType="int">
+        SELECT
+        COUNT(DISTINCT le.employee_id) AS excellent_count
+        FROM leadership_evaluation le
+        <where>
+            le.rn_id = #{rnId}
+            AND (
+            (le.identity_type IN (2, 5) AND le.score &gt;= 36)
+            OR
+            (le.identity_type NOT IN (2, 5) AND le.score &gt;= 18)
+            )
+        </where>
+    </select>
+
+    <delete id="deletePublic" parameterType="integer">
+        delete from release_notes where id = #{id}
+    </delete>
+
+    <update id="deleteScore">
+        update quarterly_assessment
+        <set>
+            democratic_score =0
+        </set>
+        where year_quarter = #{yearQuarter}
+    </update>
+
+    <update id="handleAdd">
+        update release_notes
+        <set>
+            status =2
+        </set>
+         where id = #{id}
+    </update>
+
+     <update id="handleDelete">
+        update release_notes
+            <set>
+                status =1
+            </set>
+        where id = #{id}
+    </update>
+
+     <update id="sets">
+        update release_notes
+        <set>
+            status = 3
+        </set>
+     where id = #{id}
+    </update>
+
+    <delete id="deleteAll" parameterType="integer">
+        delete from leadership_evaluation where rn_id = #{id}
+    </delete>
+
+    <!-- 1. 收集被删影响的人 -->
+    <select id="listToRecalculate" resultType="map">
+        SELECT DISTINCT employee_id      AS userId,
+                        year_quarter AS yearQuarter
+        FROM   leadership_evaluation
+        WHERE  rn_id = #{rnId}
+    </select>
+
+    <delete id="deleteAll1" parameterType="integer">
+        delete from democratic_evaluation where rn_id = #{id}
+    </delete>
+
+    <insert id="addPublish" parameterType="com.ruoyi.common.pojo.Publish">
+        INSERT INTO release_notes (
+        <if test="yearQuarter !=null and yearQuarter !=''">year_quarter,</if>
+        <if test="kinds !=null and kinds !=''">kinds,</if>
+        <if test="userId !=null and userId !=''">user_id,</if>
+        <if test="leaderId !=null and leaderId !=''">user_id,</if>
+        <if test="identityType !=null and identityType !=''">identity_type,</if>
+        <if test="remark !=null and remark !=''">remark,</if>
+        create_time
+        ) values(
+        <if test="yearQuarter !=null and yearQuarter !=''">#{yearQuarter},</if>
+        <if test="kinds !=null and kinds !=''">#{kinds},</if>
+        <if test="userId !=null and userId !=''">#{userId},</if>
+        <if test="leaderId !=null and leaderId !=''">#{leaderId},</if>
+        <if test="identityType !=null and identityType !=''">#{identityType},</if>
+        <if test="remark !=null and remark !=''">#{remark},</if>
+        sysdate()
+        )
+    </insert>
+
+    <insert id="addPublishs" parameterType="com.ruoyi.common.pojo.Publish">
+        INSERT INTO leadership_evaluation (
+            <if test="leaderId != null">leader_id,</if>
+            <if test="projectMemberId != null">employee_id,</if>
+            <if test="rnId != null">rn_id,</if>
+            <if test="identityType != null">identity_type,</if>
+            kinds,
+            year_quarter,
+            create_time
+        ) VALUES (
+            <if test="leaderId != null">#{leaderId},</if>
+            <if test="projectMemberId != null">#{projectMemberId},</if>
+            <if test="rnId != null">#{rnId},</if>
+            <if test="identityType != null">#{identityType},</if>
+            #{kinds},
+            #{yearQuarter},
+            NOW()
+        )
+    </insert>
+
+    <insert id="submitEvaluation" parameterType="com.ruoyi.common.pojo.DemocraticEvaluation">
+        INSERT INTO democratic_evaluation (
+        <if test="userId !=null and userId !=''">ratee_id,</if>
+        <if test="voterId !=null and voterId !=''">voter_id,</if>
+        <if test="id !=null and id !=''">rn_id,</if>
+        <if test="scoreToAdd !=null and scoreToAdd !=''">score,</if>
+       <if test="kind !=null and kind !=''">kind</if>
+        ) values(
+        <if test="userId !=null and userId !=''">#{userId},</if>
+        <if test="voterId !=null and voterId !=''">#{voterId},</if>
+        <if test="id !=null and id !=''">#{id},</if>
+        <if test="scoreToAdd !=null and scoreToAdd !=''">#{scoreToAdd},</if>
+        <if test="kind !=null and kind !=''">#{kind}</if>
+        )
+    </insert>
+
+    <update id="updataOneDE" parameterType="com.ruoyi.common.pojo.DemocraticEvaluation">
+        update democratic_evaluation
+        <set>
+            <if test="evaluationRating !=null and evaluationRating !=''">score=#{evaluationRating},</if>
+            <if test="kind !=null and kind !=''">kind=#{kind},</if>
+        </set>
+            where rn_id=#{id} and voter_id=#{voterId} and ratee_id=#{userId}
+    </update>
+    <update id="updatePublish" parameterType="com.ruoyi.common.pojo.Publish">
+        update release_notes
+        <set>
+            <if test="count !=null and count !=''">count=#{count}</if>
+        </set>
+            where id=#{id}
+    </update>
+
+  <update id="updateRemark" parameterType="com.ruoyi.common.pojo.Publish">
+        update release_notes
+        <set>
+            <if test="remark !=null and remark !=''">remark=#{remark},</if>
+        </set>
+      where year_quarter=#{yearQuarter} and user_id=#{leaderId} and identity_type=#{identityType} and kinds=#{kinds}
+    </update>
+
+    <update id="updataOneLE" parameterType="com.ruoyi.common.pojo.Publish">
+        update leadership_evaluation
+        <set>
+            score=#{evaluationRating},
+        </set>
+            where rn_id=#{rnId} and leader_id=#{leaderId} and employee_id=#{userId}
+    </update>
+
+    <update id="updateTotal" parameterType="com.ruoyi.common.pojo.Total">
+        update quarterly_assessment
+        <set>
+            <if test="scores !=null and scores !=''">democratic_score=#{scores},</if>
+            <if test="count !=null and count !=''">count=#{count}</if>
+        </set>
+        where employee_id=#{userId} and year_quarter=#{yearQuarter}
+    </update>
+    <update id="updateTotal1">
+        update quarterly_assessment
+        <set>
+            quilt_score=#{quiltScore},
+        </set>
+        where employee_id=#{employeeId} and year_quarter=#{yearQuarter}
+    </update>
+
+    <insert id="insertTotal" parameterType="com.ruoyi.common.pojo.Total">
+        INSERT INTO quarterly_assessment (
+        <if test="userId != null and userId != ''">`employee_id`,</if>
+        <if test="scores != null and scores != ''">`democratic_score`,</if>
+        <if test="yearQuarter != null and yearQuarter != ''">`year_quarter`</if>
+        ) values(
+        <if test="userId != null and userId != ''">#{userId},</if>
+        <if test="scores != null and scores != ''">#{scores},</if>
+        <if test="yearQuarter != null and yearQuarter != ''">#{yearQuarter}</if>
+        )
+    </insert>
+    <insert id="insertTotal1">
+        INSERT INTO quarterly_assessment (
+        <if test="employeeId != null and employeeId != ''">`employee_id`,</if>
+        <if test="quiltScore != null and quiltScore != ''">`quilt_score`,</if>
+        <if test="yearQuarter != null and yearQuarter != ''">`year_quarter`</if>
+        ) values(
+        <if test="employeeId != null and employeeId != ''">#{employeeId},</if>
+        <if test="quiltScore != null and quiltScore != ''">#{quiltScore},</if>
+        <if test="yearQuarter != null and yearQuarter != ''">#{yearQuarter}</if>
+        )
+    </insert>
+
+    <select id="getexport" >
+        SELECT
+            emp.user_name AS name,
+            GROUP_CONCAT(DISTINCT CASE WHEN e.identity_type IN (1,5) THEN ld.user_name END
+                 ORDER BY ld.user_name SEPARATOR '、') AS main,
+            GROUP_CONCAT(DISTINCT CASE WHEN e.identity_type IN (2,3) THEN ld.user_name END
+                 ORDER BY ld.user_name SEPARATOR '、') AS charge,
+            GROUP_CONCAT(DISTINCT CASE WHEN e.identity_type = 4 THEN ld.user_name END
+                 ORDER BY ld.user_name SEPARATOR '、') AS project,
+               q.quilt_score as score
+        FROM leadership_evaluation e
+                 JOIN sys_user emp ON emp.user_id = e.employee_id
+                 JOIN sys_user ld  ON ld.user_id  = e.leader_id
+                 left join quarterly_assessment q on q.employee_id=e.employee_id and q.year_quarter=#{yearQuarter}
+        where e.year_quarter=#{yearQuarter}
+        GROUP BY e.employee_id, emp.user_name;
+    </select>
+
+    <select id="countMyDE" resultType="java.lang.Integer">
+        SELECT COUNT(DISTINCT su.user_id)
+        FROM sys_user su
+        LEFT JOIN democratic_evaluation de
+        ON su.user_id = de.ratee_id
+        AND de.rn_id = #{rnId}
+        AND de.voter_id = #{voterId}
+        <where>
+            su.user_id NOT IN (1, 2)
+            AND NOT EXISTS (
+            SELECT 1
+            FROM sys_user_role sur
+            WHERE sur.user_id = su.user_id
+            AND sur.role_id = '105'
+            )
+        </where>
+    </select>
+
+    <select id="countMyExcellenceDE" resultType="java.lang.Integer">
+        SELECT COUNT(DISTINCT su.user_id)
+        FROM sys_user su
+        LEFT JOIN democratic_evaluation de
+        ON su.user_id = de.ratee_id
+        AND de.rn_id = #{rnId}
+        AND de.voter_id = #{voterId}
+        <where>
+            (de.score = 10 OR de.score = 20)
+            AND su.user_id NOT IN (1, 2)
+            AND NOT EXISTS (
+            SELECT 1
+            FROM sys_user_role sur
+            WHERE sur.user_id = su.user_id
+            AND sur.role_id = '105'
+            )
+        </where>
+    </select>
+
+</mapper>

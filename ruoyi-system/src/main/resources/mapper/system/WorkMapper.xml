@@ -1,0 +1,461 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.WorkMapper">
+
+    <resultMap id="WorksResultMap" type="com.ruoyi.common.pojo.Works">
+        <id property="id" column="id"/>
+        <result property="yearMonth" column="year_month"/>
+        <result property="projectStatus"  column="project_status"/>
+        <result property="deployedStatus" column="deployed_status"/>
+        <result property="deptId" column="dept_id"/>
+        <result property="approverId" column="approver_id"/>
+        <result property="approverName" column="approver_name"/>
+    </resultMap>
+
+
+
+    <resultMap id="WorksDayResultMap" type="com.ruoyi.common.pojo.WorkDay">
+        <id property="id" column="id"/>
+        <result property="userId" column="user_id"/>
+        <result property="day"  column="day"/>
+        <result property="workId" column="work_id"/>
+        <result property="job" column="job"/>
+        <result property="approverId" column="approver_id"/>
+        <result property="projectName" column="project_name"/>
+        <result property="status" column="status"/>
+        <result property="yearMonth" column="year_month"/>
+        <result property="approverName" column="approver_name"/>
+        <result property="remark" column="remark"/>
+        <result property="tableType" column="table_type"/>
+    </resultMap>
+
+    <resultMap id="DeployedDayResultMap" type="com.ruoyi.common.pojo.DeployedDay">
+        <id property="id" column="id"/>
+        <result property="user" column="user"/>
+        <result property="day"  column="day"/>
+        <result property="workId" column="work_id"/>
+        <result property="userId" column="user_id"/>
+        <result property="projectName" column="project_name"/>
+        <result property="projectName" column="project_name"/>
+        <result property="yearMonth" column="year_month"/>
+        <result property="status" column="status"/>
+    </resultMap>
+
+    <resultMap id="GroupedWorkDayResultMap" type="com.ruoyi.common.pojo.GroupedWorkDay">
+        <id property="id" column="id" />
+        <result property="projectStatus" column="project_status" />
+        <result property="subprojectUsers" column="subproject_users" />
+        <result property="subprojectDays" column="subproject_days" />
+        <result property="subprojectJobs" column="subproject_jobs" />
+        <result property="yearMonth" column="year_month" />
+    </resultMap>
+
+     <resultMap id="JobResultMap" type="com.ruoyi.common.pojo.Job">
+        <id property="id" column="id" />
+        <result property="name" column="name" />
+        <result property="rate" column="rate" />
+    </resultMap>
+
+
+    <insert id="addWork" parameterType="com.ruoyi.common.pojo.Works">
+        INSERT INTO workload_record (
+        <if test="yearMonth != null and yearMonth != ''">`year_month`,</if>
+        <if test="deptId != null and deptId != ''">`dept_id`</if>
+        ) values(
+        <if test="yearMonth != null and yearMonth != ''">#{yearMonth},</if>
+       <if test="deptId != null and deptId != ''">#{deptId}</if>
+        )
+    </insert>
+
+    <select id="getWork" resultMap="WorksResultMap">
+        select * from workload_record
+        <where>
+            <if test="id != null and id != ''">
+                and id = #{id}
+            </if>
+            <if test="yearMonth != null and yearMonth != ''">
+                and `year_month` = #{yearMonth}
+            </if>
+            <if test="projectStatus != null and projectStatus != ''">
+                and project_status = #{projectStatus}
+            </if>
+            <if test="deployedStatus != null and deployedStatus != ''">
+                and deployed_status = #{deployedStatus}
+            </if>
+            <if test="deptId != null and deptId != ''">
+                and dept_id = #{deptId}
+            </if>
+        </where>
+        order by `year_month` DESC
+    </select>
+
+    <delete id="deleteWork">
+        delete from workload_record where id=#{id}
+    </delete>
+
+
+    <select id="month" parameterType="integer" resultMap="WorksResultMap">
+        SELECT
+            wr.*,
+            su.nick_name AS approver_name
+        FROM
+            workload_record wr
+                LEFT JOIN sys_user su ON wr.approver_id = su.user_id
+        WHERE
+            wr.id = #{id}
+    </select>
+
+    <insert id="addWorkDay" parameterType="com.ruoyi.common.pojo.WorkDay">
+        INSERT INTO work_day (
+        <if test="yearMonth != null and yearMonth != ''">`year_month`,</if>
+        <if test="userId != null and userId != ''">user_id,</if>
+        <if test="day != null and day != ''">day,</if>
+        <if test="job != null and job != ''">job,</if>
+        <if test="workId != null and workId != ''">work_id,</if>
+        <if test="approverId != null and approverId != ''">approver_id,</if>
+        <if test="projectName != null and projectName != ''">project_name,</if>
+        created_time
+        ) values(
+        <if test="yearMonth != null and yearMonth != ''">#{yearMonth},</if>
+        <if test="userId != null and userId != ''">#{userId},</if>
+        <if test="day != null and day != ''">#{day},</if>
+        <if test="job != null and job != ''">#{job},</if>
+        <if test="workId != null and workId != ''">#{workId},</if>
+        <if test="approverId != null and approverId != ''">#{approverId},</if>
+        <if test="projectName != null and projectName != ''">#{projectName},</if>
+        NOW()
+        )
+    </insert>
+
+    <update id="updateWork" parameterType="com.ruoyi.common.pojo.Works">
+        update work_day
+        <set>
+            <if test="status != null and status != ''">status=#{status},</if>
+        </set>
+            where id=#{id}
+    </update>
+
+
+    <insert id="addDeployedDays" parameterType="com.ruoyi.common.pojo.DeployedDay">
+        INSERT INTO deployed_day (
+        <if test="yearMonth != null and yearMonth != ''">`year_month`,</if>
+        <if test="user != null and user != ''">user_id,</if>
+        <if test="day != null and day != ''">day,</if>
+        <if test="workId != null and workId != ''">work_id,</if>
+        <if test="projectName != null and projectName != ''">project_name,</if>
+        created_time
+        ) values(
+        <if test="yearMonth != null and yearMonth != ''">#{yearMonth},</if>
+        <if test="user != null and user != ''">#{userId},</if>
+        <if test="day != null and day != ''">#{day},</if>
+        <if test="workId != null and workId != ''">#{workId},</if>
+        <if test="projectName != null and projectName != ''">#{projectName},</if>
+        NOW()
+        )
+    </insert>
+
+    <update id="updateDeployedDays" parameterType="com.ruoyi.common.pojo.DeployedDay">
+        update deployed_day
+        <set>
+            <if test="status != null and status != ''">status=#{status},</if>
+        </set>
+            where id=#{id}
+    </update>
+
+    <select id="getWorkDay" parameterType="integer" resultMap="WorksDayResultMap">
+        SELECT
+            wd.*,
+            su.nick_name AS `user`,
+            sa.nick_name AS `approver`
+        FROM
+            work_day wd
+                LEFT JOIN sys_user su ON wd.user_id = su.user_id
+                LEFT JOIN sys_user sa ON wd.approver_id = sa.user_id
+        WHERE
+            wd.work_id = #{workId}
+    </select>
+
+    <select id="getDeployedDay" parameterType="integer" resultMap="DeployedDayResultMap">
+        SELECT
+            wd.*,
+            su.nick_name AS `user`
+        FROM
+            deployed_day wd
+                LEFT JOIN sys_user su ON wd.user_id = su.user_id
+        WHERE
+            wd.work_id = #{workId}
+    </select>
+
+    <select id="getWorkDays" parameterType="integer" resultMap="WorksDayResultMap">
+        select *
+        from workload_record
+        where project_status = 2
+    </select>
+
+    <select id="getWorkByYearMonth"  resultMap="WorksResultMap">
+        select *
+        from workload_record
+        where `year_month`=#{yearMonth}
+          and `dept_id` = #{deptId}
+    </select>
+
+    <select id="getWorkbyid" resultMap="DeployedDayResultMap">
+        select * from deployed_day where id=#{id}
+    </select>
+
+    <select id="getWorkDayByid" resultMap="WorksDayResultMap">
+        select * from work_day where id=#{id}
+    </select>
+
+    <select id="getDept" resultType="integer">
+        select dept_id from sys_user where user_id=#{id}
+    </select>
+    <update id="addWorks" parameterType="com.ruoyi.common.pojo.Works">
+        update workload_record
+        <set>
+            <if test="approverId != null and approverId != ''">approver_id=#{approverId},</if>
+        </set>
+        where id=#{id}
+    </update>
+
+    <delete id="deleteDeployedDay">
+        delete from deployed_day where id=#{workId}
+    </delete>
+
+    <delete id="deleteWorkDay">
+        delete from work_day where id=#{workId}
+    </delete>
+
+    <select id="getGroupedWorkDay" resultMap="WorksDayResultMap">
+        SELECT
+            wd.*,
+            su.nick_name AS `user`,
+            sa.nick_name AS `approver`
+        FROM
+            work_day wd
+                LEFT JOIN sys_user su ON wd.user_id = su.user_id
+                LEFT JOIN sys_user sa ON wd.approver_id = sa.user_id
+        <where>
+            approver_id=#{userId}
+            <if test="user !=null and user !=''">
+                AND su.nick_name like concat('%', #{user}, '%')
+            </if>
+            <if test="yearMonth !=null and yearMonth !=''">
+                AND wd.year_month=#{yearMonth}
+            </if>
+            <if test="status !=null and status !=''">
+                AND wd.status=#{status}
+            </if>
+            <if test="projectName !=null and projectName !=''">
+                AND wd.project_name like concat('%', #{projectName}, '%')
+            </if>
+        </where>
+        order by wd.created_time DESC
+    </select>
+
+<select id="getGroupedDeployedDay" resultMap="WorksDayResultMap">
+    SELECT
+        wd.*,
+        su.nick_name AS `user`
+    FROM
+        deployed_day wd
+            LEFT JOIN sys_user su ON wd.user_id = su.user_id
+<where>
+    <if test="user !=null and user !=''">
+        AND su.nick_name like concat('%', #{user}, '%')
+    </if>
+    <if test="yearMonth !=null and yearMonth !=''">
+        AND wd.year_month=#{yearMonth}
+    </if>
+<if test="status !=null and status !=''">
+        AND wd.status=#{status}
+    </if>
+    <if test="projectName !=null and projectName !=''">
+        AND wd.project_name like concat('%', #{projectName}, '%')
+    </if>
+
+</where>
+    order by wd.created_time DESC
+</select>
+
+<select id="getAllJob" resultMap="JobResultMap">
+    select * from  score_ratio
+</select>
+
+    <update id="updateJob" parameterType="com.ruoyi.common.pojo.Job">
+        update score_ratio
+        <set>
+            <if test="rate != null and rate != ''">rate=#{rate},</if>
+        </set>
+        where id=#{id}
+    </update>
+
+    <select id="selectAuditDetail" resultMap="WorksDayResultMap">
+
+        SELECT
+        wd.year_month   AS `year_month`,
+        su.nick_name    AS `user`,
+        wd.project_name AS `project_name`,
+        wd.job,
+        sr.rate,
+        wd.day,
+        wd.remark,
+        sa.nick_name    AS approver_name
+        FROM work_day wd
+        LEFT JOIN sys_user su ON wd.user_id = su.user_id
+        LEFT JOIN sys_user sa ON wd.approver_id = sa.user_id
+        LEFT JOIN score_ratio sr ON wd.job = sr.name
+        WHERE wd.year_month BETWEEN #{startMonth} AND #{endMonth}
+
+        UNION ALL
+
+
+        SELECT
+            dd.year_month   AS `year_month`,
+            su.nick_name    AS `user`,
+            dd.project_name AS `project_name`,
+            '抽调人员' AS job,  -- 固定角色
+            sr.rate,
+            dd.day,
+            dd.remark,
+            '人事科' AS approver_name  -- 无审核人员字段，固定为“局领导”
+        FROM deployed_day dd
+                 LEFT JOIN sys_user su ON dd.user_id = su.user_id  -- 关联用户表（获取操作人）
+                 LEFT JOIN score_ratio sr ON sr.name = '抽调人员'  -- 关联系数
+        WHERE dd.year_month BETWEEN #{startMonth} AND #{endMonth}
+
+        ORDER BY TRIM(`user`), project_name
+    </select>
+
+    <select id="allWork" resultMap="WorksDayResultMap">
+
+        SELECT
+            wd.id AS `id`,
+            wd.year_month   AS `year_month`,
+            su.nick_name    AS `user`,
+            wd.project_name AS `project_name`,
+            wd.job,
+            wd.status,
+            sr.rate,
+            wd.day,
+            (wd.day * sr.rate) AS `score`,
+            wd.remark,
+            sa.nick_name    AS approver_name,
+            'work_day' AS table_type
+        FROM work_day wd
+                 LEFT JOIN sys_user su ON wd.user_id = su.user_id
+                 LEFT JOIN sys_user sa ON wd.approver_id = sa.user_id
+                 LEFT JOIN score_ratio sr ON wd.job = sr.name
+        WHERE wd.year_month BETWEEN #{startMonth} AND #{endMonth}
+        <if test="job != null and job != ''">
+            AND wd.job = #{job}
+        </if>
+        <if test="excludeRejected != null and excludeRejected">
+            AND wd.status = 2
+        </if>
+
+        UNION ALL
+
+        SELECT
+            dd.id AS `id`,
+            dd.year_month   AS `year_month`,
+            su.nick_name    AS `user`,
+            dd.project_name AS `project_name`,
+            '抽调人员' AS job,
+            dd.status,
+            sr.rate,
+            dd.day,
+            (dd.day * sr.rate) AS `score`,
+            dd.remark,
+            '人事科' AS approver_name,
+            'deployed_day' AS table_type
+        FROM deployed_day dd
+                 LEFT JOIN sys_user su ON dd.user_id = su.user_id
+                 LEFT JOIN score_ratio sr ON sr.name = '抽调人员'
+        WHERE dd.year_month BETWEEN #{startMonth} AND #{endMonth}
+        <if test="job != null and job != ''">
+            AND '抽调人员' = #{job}
+        </if>
+        <if test="excludeRejected != null and excludeRejected">
+            AND dd.status = 2
+        </if>
+
+        <choose>
+            <when test="sortOrder == 'ascending'">ORDER BY `score` ASC</when>
+            <when test="sortOrder == 'descending'">ORDER BY `score` DESC</when>
+            <otherwise>ORDER BY TRIM(`user`), project_name</otherwise>
+        </choose>
+    </select>
+
+    <select id="selectAuditDetail1" resultMap="WorksDayResultMap">
+        SELECT
+            wd.year_month   AS `year_month`,
+            su.nick_name    AS `user`,
+            wd.project_name AS `project_name`,
+            wd.job,
+            sr.rate,
+            wd.day,
+            sa.nick_name as approver_name
+        FROM work_day wd
+                 LEFT JOIN sys_user su ON wd.user_id = su.user_id
+                 LEFT JOIN sys_user sa ON wd.approver_id = sa.user_id
+                 LEFT JOIN score_ratio sr ON wd.job = sr.name
+        WHERE wd.year_month BETWEEN #{startMonth} AND #{endMonth}
+        and  su.user_id=#{userId}
+        ORDER BY TRIM(su.nick_name), wd.project_name
+    </select>
+
+    <select id="selectApprovedDetail" resultMap="WorksDayResultMap">
+        SELECT
+            wd.year_month   AS `year_month`,
+            su.nick_name    AS `user`,
+            wd.project_name AS `project_name`,
+            wd.job,
+            sr.rate,
+            wd.day,
+            wd.remark,
+            sa.nick_name    AS approver_name
+        FROM work_day wd
+                 LEFT JOIN sys_user su ON wd.user_id = su.user_id
+                 LEFT JOIN sys_user sa ON wd.approver_id = sa.user_id
+                 LEFT JOIN score_ratio sr ON wd.job = sr.name
+        WHERE wd.year_month BETWEEN #{startMonth} AND #{endMonth}
+        AND wd.status = 2
+
+        UNION ALL
+
+
+        SELECT
+            dd.year_month   AS `year_month`,
+            su.nick_name    AS `user`,
+            dd.project_name AS `project_name`,
+            '抽调人员' AS job,  -- 固定角色
+            sr.rate,
+            dd.day,
+            dd.remark,
+            '人事科' AS approver_name  -- 无审核人员字段，固定为“局领导”
+        FROM deployed_day dd
+                 LEFT JOIN sys_user su ON dd.user_id = su.user_id  -- 关联用户表（获取操作人）
+                 LEFT JOIN score_ratio sr ON sr.name = '抽调人员'  -- 关联系数
+        WHERE dd.year_month BETWEEN #{startMonth} AND #{endMonth}
+
+        ORDER BY TRIM(`user`), project_name
+    </select>
+
+    <!-- 保存work_day表的备注 -->
+    <update id="saveWorkDayRemark" parameterType="java.util.Map">
+        UPDATE work_day
+        SET remark = #{remark}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 保存deployed_day表的备注 -->
+    <update id="saveDeployedDayRemark" parameterType="java.util.Map">
+        UPDATE deployed_day
+        SET remark = #{remark}
+        WHERE id = #{id}
+    </update>
+
+</mapper>

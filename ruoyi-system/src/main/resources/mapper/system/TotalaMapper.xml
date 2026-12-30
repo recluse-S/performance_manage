@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.TotalaMapper">
+
+    <resultMap type="com.ruoyi.common.pojo.Total" id="TotalResult">
+        <id     property="employeeId"       column="employee_id"      />
+        <result property="nickName"     column="nick_name"    />
+        <result property="workloadScore"     column="workload_score"    />
+        <result property="workScore"     column="work_score"    />
+        <result property="yearQuarter"     column="year_quarter"    />
+        <result property="count"     column="count"    />
+    </resultMap>
+
+
+    <select id="getAll" resultMap="TotalResult">
+        select *
+        from sys_user su
+                 LEFT JOIN quarterly_assessment qs ON qs.employee_id = su.user_id
+        where year_quarter =#{yearQuarter} and su.dept_id != 201
+          AND year_quarter REGEXP '^[0-9]{4}$'
+    </select>
+
+    <select id="getUserById" resultMap="TotalResult">
+        select *
+        from sys_user su
+        LEFT JOIN quarterly_assessment qs ON qs.employee_id = su.user_id
+        <where>
+            <if test="id != null and id != ''">
+                AND user_id=#{id}
+            </if>
+            <if test="yearQuarter != null and yearQuarter != ''">
+                AND year_quarter = #{yearQuarter}
+            </if>
+            AND year_quarter REGEXP '^[0-9]{4}$'
+        </where>
+    </select>
+
+
+    <select id="selectById" resultMap="TotalResult">
+        select * from quarterly_assessment  where employee_id=#{id}  and  year_quarter =#{yearQuarter}
+    </select>
+
+    <update id="updateTotal" parameterType="com.ruoyi.common.pojo.Total">
+        update quarterly_assessment
+        <set>
+            work_score=#{workScore},
+            <if test="workloadScore != null and workloadScore != ''">workload_score=#{workloadScore}</if>
+        </set>
+        where id=#{id} and  year_quarter =#{yearQuarter}
+    </update>
+
+    <insert id="insertTotal" parameterType="com.ruoyi.common.pojo.Total">
+        INSERT INTO quarterly_assessment (
+        <if test="employeeId != null and employeeId != ''">`employee_id`,</if>
+        <if test="workScore != null and workScore != ''">`work_score`,</if>
+        <if test="yearQuarter != null and yearQuarter != ''">`year_quarter`</if>
+        ) values(
+        <if test="employeeId != null and employeeId != ''">#{employeeId},</if>
+        <if test="workScore != null and workScore != ''">#{workScore},</if>
+        <if test="yearQuarter != null and yearQuarter != ''">#{yearQuarter}</if>
+        )
+    </insert>
+
+</mapper>

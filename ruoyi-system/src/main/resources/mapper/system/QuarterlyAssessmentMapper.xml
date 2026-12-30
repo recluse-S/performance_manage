@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.QuarterlyAssessmentMapper">
+
+    <resultMap id="BaseResultMap" type="com.ruoyi.common.pojo.QuarterlyAssessment">
+        <id column="id" property="id" jdbcType="INTEGER"/>
+        <result column="employee_id" property="employeeId" jdbcType="INTEGER"/>
+        <result column="user_name" property="userName" jdbcType="VARCHAR"/>
+        <result column="department_name" property="departmentName" jdbcType="VARCHAR"/>
+        <result column="dept_name" property="deptName" jdbcType="VARCHAR"/>
+        <result column="year_quarter" property="yearQuarter" jdbcType="VARCHAR"/>
+        <result column="political_score" property="politicalScore" jdbcType="DECIMAL"/>
+        <result column="workload_score" property="workloadScore" jdbcType="DOUBLE"/>
+        <result column="bonus_points" property="bonusPoints" jdbcType="DECIMAL"/>
+        <result column="democratic_score" property="democraticScore" jdbcType="DECIMAL"/>
+        <result column="quilt_score" property="quiltScore" jdbcType="DOUBLE"/>
+        <result column="total_score" property="totalScore" jdbcType="DECIMAL"/>
+        <result column="ranking" property="ranking" jdbcType="INTEGER"/>
+        <result column="assessment_result" property="assessmentResult" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <insert id="insertPoliticalScore">
+        INSERT INTO quarterly_assessment (employee_id, year_quarter, political_score)
+        VALUES (#{userId}, #{yearQuarter}, #{core})
+    </insert>
+
+    <update id="updatePoliticalScoreById">
+        UPDATE quarterly_assessment SET political_score = #{core} WHERE id = #{id}
+    </update>
+
+    <select id="selectByUserAndQuarter" resultType="com.ruoyi.common.pojo.QuarterlyAssessment">
+        SELECT * FROM quarterly_assessment
+        WHERE employee_id = #{userId} AND year_quarter = #{yearQuarter}
+    </select>
+
+    <select id="getAdjustmentStatisticsList" resultMap="BaseResultMap">
+        SELECT
+        u.user_id AS employee_id,
+        u.user_name,
+        u.sex AS identity,
+        d.dept_name AS department_name,
+        q.political_score,
+        q.workload_score,
+        q.democratic_score,
+        q.quilt_score,
+        IFNULL(SUM(s.points), 0) AS bonus_points,
+        (IFNULL(q.political_score, 0) + IFNULL(q.workload_score, 0) + IFNULL(q.democratic_score, 0) + IFNULL(SUM(s.points), 0) + IFNULL(q.quilt_score, 0))
+          AS total_score,
+        q.ranking,
+        q.assessment_result
+        FROM
+        sys_user u
+        LEFT JOIN
+        quarterly_assessment q ON u.user_id = q.employee_id
+        AND q.year_quarter = #{yearQuarter}
+        LEFT JOIN
+        sys_dept d ON u.dept_id = d.dept_id
+        LEFT JOIN
+        score_adjustment_statistics s ON u.user_id = s.employee_id
+        AND s.year_quarter = #{yearQuarter}
+        <where>
+            u.user_id not in (1, 2)
+            AND d.dept_name != '局领导'
+            <if test="userName != null and userName != ''">
+                AND u.user_name LIKE CONCAT('%', #{userName}, '%')
+            </if>
+            <if test="identity != null and identity != ''">
+                AND u.sex LIKE CONCAT('%', #{identity}, '%')
+            </if>
+            <if test="departmentName != null and departmentName != ''">
+                AND d.dept_name LIKE CONCAT('%', #{departmentName}, '%')
+            </if>
+        </where>
+        GROUP BY
+        u.user_id, u.user_name, d.dept_name
+        ORDER BY
+        u.user_id ASC
+    </select>
+
+    <select id="getYearlyAssessmentList" resultMap="BaseResultMap">
+        SELECT
+        u.user_id AS employee_id,
+        u.user_name,
+        u.sex AS identity,
+        d.dept_name AS department_name,
+        q.political_score,
+        q.workload_score,
+        q.democratic_score,
+        q.quilt_score,
+        IFNULL(SUM(s.points), 0) AS bonus_points,
+        (IFNULL(q.political_score, 0) + IFNULL(q.workload_score, 0) + IFNULL(q.democratic_score, 0) + IFNULL(SUM(s.points), 0) + IFNULL(q.quilt_score, 0))
+        AS total_score,
+        q.ranking,
+        q.assessment_result
+        FROM
+        sys_user u
+        LEFT JOIN
+        quarterly_assessment q ON u.user_id = q.employee_id
+        AND q.year_quarter = #{yearQuarter}
+        LEFT JOIN
+        sys_dept d ON u.dept_id = d.dept_id
+        LEFT JOIN
+        score_adjustment_statistics s ON u.user_id = s.employee_id
+        AND s.year_quarter LIKE CONCAT( '%', #{yearQuarter}, '%' )
+        <where>
+            u.user_id not in (1, 2)
+            AND d.dept_name != '局领导'
+            <if test="userName != null and userName != ''">
+                AND u.user_name LIKE CONCAT('%', #{userName}, '%')
+            </if>
+            <if test="identity != null and identity != ''">
+                AND u.sex LIKE CONCAT('%', #{identity}, '%')
+            </if>
+            <if test="departmentName != null and departmentName != ''">
+                AND d.dept_name LIKE CONCAT('%', #{departmentName}, '%')
+            </if>
+        </where>
+        GROUP BY
+        u.user_id, u.user_name, d.dept_name
+        ORDER BY
+        u.user_id ASC
+    </select>
+
+</mapper>

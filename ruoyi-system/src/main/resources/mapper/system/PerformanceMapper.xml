@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.PerformanceMapper">
+
+    <resultMap id="PerformanceResultMap" type="com.ruoyi.common.pojo.Performance">
+        <id property="id" column="id"/>
+        <result property="goal" column="goal"/>
+        <result property="progress" column="progress"/>
+        <result property="promote" column="promote"/>
+        <result property="finishTime" column="finish_time"/>
+        <result property="leader" column="leader"/>
+        <result property="department" column="department"/>
+        <result property="kinds" column="kinds"/>
+        <result property="units" column="units"/>
+        <result property="status" column="status"/>
+        <result property="result" column="result"/>
+        <result property="inspectorMonth" column="inspector_month"/>
+        <result property="undertaker" column="undertaker"/>
+        <result property="matters" column="matters"/>
+        <result property="updateStatus" column="update_status"/>
+    </resultMap>
+
+    <select id="getAll" resultMap="PerformanceResultMap">
+        select * from performance
+        <where>
+            <if test="leader != null and leader != ''">
+                AND leader like concat('%', #{leader}, '%')
+            </if>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+             <if test="kinds != null and kinds != ''">
+                AND kinds = #{kinds}
+            </if>
+            <if test="result != null and result != ''">
+                AND result like concat('%', #{result}, '%')
+            </if>
+
+            <!-- 参与单位多选查询条件 -->
+            <!-- 这里使用unitsList接收拆分后的单位列表 -->
+            <if test="unitsList != null and unitsList.size() > 0">
+                AND (
+                <foreach collection="unitsList" item="unit" separator="OR">
+                    units like concat('%', #{unit}, '%')
+                </foreach>
+                )
+            </if>
+
+            <if test="inspectorMonth != null and inspectorMonth != ''">
+                AND inspector_month = #{inspectorMonth}
+            </if>
+            <if test="department != null and department != ''">
+                AND department like concat('%', #{department}, '%')
+            </if>
+            <if test="undertaker != null and undertaker != ''">
+                AND undertaker like concat('%', #{undertaker}, '%')
+            </if>
+        </where>
+        order by inspector_month  DESC,
+        created_time ASC
+    </select>
+    
+    <select id="getByIds" resultMap="PerformanceResultMap">
+        select * from performance
+        where id in
+        <foreach collection="array" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        order by inspector_month  DESC,
+        created_time ASC
+    </select>
+
+    <insert id="add" parameterType="com.ruoyi.common.pojo.Performance">
+        insert into performance(
+        <if test="goal != null and goal != ''">goal,</if>
+        <if test="progress != null and progress != ''">progress,</if>
+        <if test="promote != null and promote != ''">promote,</if>
+        <if test="finishTime != null">finish_time,</if>
+        <if test="kinds != null">kinds,</if>
+        <if test="leader != null and leader != ''">leader,</if>
+        <if test="department != null and department != ''">department,</if>
+        <if test="units != null and units != ''">units,</if>
+        status,
+        <if test="result != null and result != ''">result,</if>
+        <if test="inspectorMonth != null and inspectorMonth != ''">inspector_month,</if>
+        <if test="matters != null and matters != ''">matters,</if>
+        <if test="undertaker != null and undertaker != ''">undertaker,</if>
+        created_time
+        ) values(
+        <if test="goal != null and goal != ''">#{goal},</if>
+        <if test="progress != null and progress != ''">#{progress},</if>
+        <if test="promote != null and promote != ''">#{promote},</if>
+        <if test="finishTime != null">#{finishTime},</if>
+        <if test="kinds != null">#{kinds},</if>
+        <if test="leader != null and leader != ''">#{leader},</if>
+        <if test="department != null and department != ''">#{department},</if>
+        <if test="units != null and units != ''">#{units},</if>
+        '未办结',
+        <if test="result != null and result != ''">#{result},</if>
+        <if test="inspectorMonth != null and inspectorMonth != ''">#{inspectorMonth},</if>
+        <if test="matters != null and matters != ''">#{matters},</if>
+        <if test="undertaker != null and undertaker != ''">#{undertaker},</if>
+        sysdate()
+        )
+    </insert>
+
+    <delete id="deletePer" parameterType="integer">
+        delete from performance where id=#{id}
+    </delete>
+
+    <select id="getByPerId" parameterType="integer" resultMap="PerformanceResultMap">
+        select * from performance where id=#{id}
+    </select>
+
+    <update id="updatePer" parameterType="com.ruoyi.common.pojo.Performance">
+        update performance
+        <set>
+            <if test="goal != null and goal != ''">goal=#{goal},</if>
+            <if test="progress != null and progress != ''">progress=#{progress},</if>
+            <if test="promote != null and promote != ''">promote=#{promote},</if>
+            <if test="finishTime != null">finish_time=#{finishTime},</if>
+            <if test="leader != null and leader != ''">leader=#{leader},</if>
+            <if test="department != null and department != ''">department=#{department},</if>
+            <if test="kinds != null and kinds != ''">kinds=#{kinds},</if>
+            <if test="units != null and units != ''">units=#{units},</if>
+            <if test="status != null and status != ''">status=#{status},</if>
+            <if test="result != null and result != ''">result=#{result},</if>
+            <if test="inspectorMonth != null and inspectorMonth != ''">inspector_month=#{inspectorMonth},</if>
+            <if test="matters != null and matters != ''">matters=#{matters},</if>
+            <if test="undertaker != null and undertaker != ''">undertaker=#{undertaker},</if>
+            <if test="updateStatus != null and updateStatus != ''">update_status=#{updateStatus},</if>
+        </set>
+        where id=#{id}
+    </update>
+    <update id="downstatus">
+        update performance
+        <set>
+            status='未办结'
+        </set>
+        where id=#{id}
+    </update>
+    <update id="upstatus">
+        update performance
+        <set>
+            status='已办结'
+        </set>
+        where id=#{id}
+    </update>
+    <select id="getDept" resultType="string">
+          select sd.dept_name from sys_user su
+            left join sys_dept sd on su.dept_id = sd.dept_id
+            where su.user_id=#{id}
+        </select>
+</mapper>

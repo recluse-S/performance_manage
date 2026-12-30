@@ -135,9 +135,9 @@
         </el-row>
         <el-row>
           <el-col :span="12">
-            <el-form-item label="用户性别">
-              <el-select v-model="form.sex" placeholder="请选择性别">
-                <el-option v-for="dict in dict.type.sys_user_sex" :key="dict.value" :label="dict.label" :value="dict.value"></el-option>
+            <el-form-item label="人员身份">
+              <el-select v-model="form.sex" placeholder="请选择身份">
+                <el-option v-for="dict in dict.type.sys_user_identity" :key="dict.value" :label="dict.label" :value="dict.value"></el-option>
               </el-select>
             </el-form-item>
           </el-col>
@@ -210,7 +210,7 @@ import "splitpanes/dist/splitpanes.css";
 
 export default {
   name: "User",
-  dicts: ['sys_normal_disable', 'sys_user_sex'],
+  dicts: ['sys_normal_disable', 'sys_user_identity'],
   components: { Treeselect, Splitpanes, Pane },
   data() {
     return {

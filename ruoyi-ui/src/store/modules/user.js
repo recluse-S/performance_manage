@@ -10,7 +10,8 @@ const user = {
     name: '',
     avatar: '',
     roles: [],
-    permissions: []
+    permissions: [],
+    deptName: ''
   },
 
   mutations: {
@@ -25,6 +26,9 @@ const user = {
     },
     SET_AVATAR: (state, avatar) => {
       state.avatar = avatar
+    },
+    SET_DEPT_NAME: (state, deptName) => {
+      state.deptName = deptName
     },
     SET_ROLES: (state, roles) => {
       state.roles = roles
@@ -70,6 +74,7 @@ const user = {
           commit('SET_ID', user.userId)
           commit('SET_NAME', user.userName)
           commit('SET_AVATAR', avatar)
+          commit('SET_DEPT_NAME', user.dept?.deptName || '')
           resolve(res)
         }).catch(error => {
           reject(error)

@@ -1,7 +1,11 @@
 <template>
   <div class="login">
     <el-form ref="loginForm" :model="loginForm" :rules="loginRules" class="login-form">
-      <h3 class="title">{{title}}</h3>
+      <div class="logo-container">
+        <img src="../assets/images/profile.jpg" alt="Logo" class="logo-image">
+      </div>
+      <h2 class="system-title">枣庄市审计局绩效管理信息系统</h2>
+      <!-- <h3 class="welcome-title">欢迎登录</h3> -->
       <el-form-item prop="username">
         <el-input
           v-model="loginForm.username"
@@ -54,10 +58,6 @@
         </div>
       </el-form-item>
     </el-form>
-    <!--  底部  -->
-    <div class="el-login-footer">
-      <span>Copyright © 2018-2025 ruoyi.vip All Rights Reserved.</span>
-    </div>
   </div>
 </template>
 
@@ -73,8 +73,8 @@ export default {
       title: process.env.VUE_APP_TITLE,
       codeUrl: "",
       loginForm: {
-        username: "admin",
-        password: "admin123",
+        username: "",
+        password: "",
         rememberMe: false,
         code: "",
         uuid: ""
@@ -159,50 +159,84 @@ export default {
 <style rel="stylesheet/scss" lang="scss">
 .login {
   display: flex;
-  justify-content: center;
+  justify-content: flex-end;
   align-items: center;
   height: 100%;
   background-image: url("../assets/images/login-background.jpg");
   background-size: cover;
 }
-.title {
-  margin: 0px auto 30px auto;
-  text-align: center;
-  color: #707070;
-}
 
 .login-form {
-  border-radius: 6px;
+  margin-right: 15%;
+  border-radius: 10px;
   background: #ffffff;
   width: 400px;
-  padding: 25px 25px 5px 25px;
+  padding: 30px 30px 10px 30px;
   z-index: 1;
+  box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+  
+  .logo-container {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 10px;
+  }
+  
+  .logo-image {
+    width: 150px;
+    height: 150px;
+    object-fit: contain;
+  }
+  
+  .system-title {
+    margin: 0px auto 10px auto;
+    text-align: center;
+    margin-bottom: 20px;
+    color: #1890ff;
+    font-size: 18px;
+    font-weight: bold;
+    letter-spacing: 2px;
+  }
+  
+  .welcome-title {
+    margin: 0px auto 30px auto;
+    text-align: center;
+    color: #666;
+    font-size: 14px;
+    font-weight: normal;
+  }
+  
   .el-input {
-    height: 38px;
+    height: 40px;
+    margin-bottom: 15px;
     input {
-      height: 38px;
+      height: 40px;
+      border-radius: 4px;
     }
   }
+  
   .input-icon {
-    height: 39px;
-    width: 14px;
+    height: 40px;
+    width: 18px;
     margin-left: 2px;
   }
 }
+
 .login-tip {
   font-size: 13px;
   text-align: center;
   color: #bfbfbf;
 }
+
 .login-code {
   width: 33%;
-  height: 38px;
+  height: 40px;
   float: right;
   img {
     cursor: pointer;
     vertical-align: middle;
   }
 }
+
 .el-login-footer {
   height: 40px;
   line-height: 40px;
@@ -215,7 +249,8 @@ export default {
   font-size: 12px;
   letter-spacing: 1px;
 }
+
 .login-code-img {
-  height: 38px;
+  height: 40px;
 }
 </style>

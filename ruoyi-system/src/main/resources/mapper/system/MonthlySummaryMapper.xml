@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.MonthlySummaryMapper">
+
+    <!-- 定义结果集映射 -->
+    <resultMap id="MonthlySummaryResultMap" type="com.ruoyi.common.pojo.MonthlySummaryListVO">
+        <id property="id" column="id"/>
+        <result property="userId" column="user_id"/>
+        <result property="yearMonth" column="year_month"/>
+        <result property="completedWork" column="completed_work"/>
+        <result property="status" column="status"/>
+        <result property="approverId" column="approver_id"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="employeeName" column="employee_name"/>
+        <result property="departmentName" column="department_name"/>
+    </resultMap>
+    <resultMap id="BaseResultMap" type="com.ruoyi.common.pojo.MonthlySummary">
+        <id column="id" property="id" />
+        <result column="user_id" property="userId" />
+        <result column="year_month" property="yearMonth" />
+        <result column="completed_work" property="completedWork" />
+        <result column="status" property="status" />
+        <result column="approver_id" property="approverId" />
+        <result column="create_time" property="createTime" />
+        <result column="update_time" property="updateTime" />
+    </resultMap>
+
+    <select id="selectById" parameterType="long" resultMap="BaseResultMap">
+        SELECT * FROM monthly_summary WHERE id = #{id}
+    </select>
+
+    <!-- 被审核人分页查询 -->
+    <select id="selectPage" parameterType="map" resultMap="MonthlySummaryResultMap">
+        SELECT
+        ms.id,
+        ms.user_id,
+        ms.year_month,
+        ms.completed_work,
+        ms.status,
+        ms.reason,
+        ms.approver_id,
+        ms.create_time,
+        ms.update_time,
+        e.user_name AS employee_name,
+        a.user_name AS submitter
+        FROM monthly_summary ms
+        LEFT JOIN sys_user e ON ms.approver_id = e.user_id
+        LEFT JOIN sys_user a ON ms.user_id = a.user_id
+        <where>
+            <if test="search != null and search != ''">
+                AND (ms.year_month LIKE CONCAT('%', #{search}, '%')
+                OR e.user_name LIKE CONCAT('%', #{search}, '%'))
+            </if>
+            <if test="userId != null and userId != ''">
+                AND ms.user_id = #{userId}
+            </if>
+            <if test="approverId != null and approverId != ''">
+                AND ms.approver_id = #{approverId}
+            </if>
+            <!-- 添加状态过滤 -->
+            <if test="filter != null">
+                AND ms.status IN
+                <foreach item="status" collection="filter.split(',')"
+                         open="(" separator="," close=")">
+                    #{status}
+                </foreach>
+            </if>
+        </where>
+        ORDER BY
+        CASE WHEN ms.status = 'pending' THEN 0 ELSE 1 END,
+        ms.year_month DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <!-- 被审核人获取记录总数 -->
+    <select id="count" parameterType="map" resultType="int">
+        SELECT COUNT(DISTINCT ms.id)
+        FROM monthly_summary ms
+        left JOIN sys_user e ON ms.approver_id = e.user_id
+        <where>
+            <if test="search != null and search != ''">
+                AND (ms.year_month LIKE CONCAT('%', #{search}, '%')
+                OR e.user_name LIKE CONCAT('%', #{search}, '%'))
+            </if>
+            <if test="userId != null and userId != ''">
+                AND ms.user_id = #{userId}
+            </if>
+            <!-- 添加状态过滤 -->
+            <if test="filter != null">
+                AND ms.status IN
+                <foreach item="status" collection="filter.split(',')"
+                         open="(" separator="," close=")">
+                    #{status}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+    <select id="searchByCondition" parameterType="map"  resultMap="MonthlySummaryResultMap">
+        SELECT
+        ms.id,
+        ms.user_id AS employeeId,
+        ms.year_month AS yearMonth,
+        ms.completed_work AS completedWork,
+        ms.status,
+        ms.approver_id AS approverId,
+        ms.create_time AS createTime,
+        ms.update_time AS updateTime,
+        e.user_name AS employeeName,
+        FROM monthly_summary ms
+        JOIN sys_user e ON ms.approver_id = e.user_id
+        <where>
+            <if test="search != null and search != ''">
+                AND (ms.year_month LIKE CONCAT('%', #{search}, '%')
+                OR ms.user_id IN (SELECT id FROM user WHERE name LIKE CONCAT('%', #{search}, '%')))
+            </if>
+        </where>
+    </select>
+
+    <select id="allMonthlyList" parameterType="map" resultMap="MonthlySummaryResultMap">
+        SELECT
+        ms.id,
+        ms.user_id,
+        ms.year_month,
+        ms.completed_work,
+        ms.status,
+        ms.reason,
+        ms.approver_id,
+        ms.create_time,
+        ms.update_time,
+        e.user_name AS employee_name,
+        a.user_name AS submitter
+        FROM monthly_summary ms
+        LEFT JOIN sys_user e ON ms.approver_id = e.user_id
+        LEFT JOIN sys_user a ON ms.user_id = a.user_id
+        <where>
+            <if test="search != null and search != ''">
+                AND (ms.year_month LIKE CONCAT('%', #{search}, '%')
+                OR e.user_name LIKE CONCAT('%', #{search}, '%'))
+            </if>
+            <if test="userId != null and userId != ''">
+                AND ms.user_id = #{userId}
+            </if>
+            AND ms.status = 'approved'
+        </where>
+        ORDER BY
+        ms.year_month DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="countAllMonthlyList" parameterType="map" resultType="int">
+        SELECT COUNT(*)
+        FROM monthly_summary ms
+        LEFT JOIN sys_user e ON ms.approver_id = e.user_id
+        LEFT JOIN sys_user a ON ms.user_id = a.user_id
+        <where>
+            <if test="search != null and search != ''">
+                AND (ms.year_month LIKE CONCAT('%', #{search}, '%')
+                OR e.user_name LIKE CONCAT('%', #{search}, '%'))
+            </if>
+            <if test="userId != null and userId != ''">
+                AND ms.user_id = #{userId}
+            </if>
+            AND ms.status = 'approved'
+        </where>
+    </select>
+
+    <!-- 动态更新方法 -->
+    <update id="updateByIdAll" parameterType="com.ruoyi.common.pojo.MonthlySummary">
+        UPDATE monthly_summary
+        <set>
+            <if test="userId != null">user_id = #{userId},</if>
+            <if test="yearMonth != null">`year_month` = #{yearMonth},</if>
+            <if test="completedWork != null">completed_work = #{completedWork},</if>
+            <if test="status != null">`status` = #{status},</if>
+            <if test="approverId != null">approver_id = #{approverId},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="reason != null">reason = #{reason}</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 被审核人分页查询 -->
+    <select id="listTasks" parameterType="map" resultMap="MonthlySummaryResultMap">
+        SELECT
+        ms.id,
+        ms.user_id,
+        ms.year_month,
+        ms.completed_work,
+        ms.status,
+        ms.reason,
+        ms.approver_id,
+        ms.create_time,
+        ms.update_time,
+        e.user_name AS employee_name,
+        a.user_name AS submitter
+        FROM monthly_summary ms
+        LEFT JOIN sys_user e ON ms.approver_id = e.user_id
+        LEFT JOIN sys_user a ON ms.user_id = a.user_id
+        <where>
+            approver_id = #{user}
+            <if test="search != null and search != ''">
+                AND (ms.year_month LIKE CONCAT('%', #{search}, '%')
+                OR e.user_name LIKE CONCAT('%', #{search}, '%'))
+            </if>
+            <if test="userId != null and userId != ''">
+                AND ms.user_id = #{userId}
+            </if>
+            <!-- 添加状态过滤 -->
+            <if test="filter != null">
+                AND ms.status IN
+                <foreach item="status" collection="filter.split(',')"
+                         open="(" separator="," close=")">
+                    #{status}
+                </foreach>
+            </if>
+        </where>
+        ORDER BY
+        CASE WHEN ms.status = 'pending' THEN 0 ELSE 1 END,
+        ms.year_month DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+</mapper>

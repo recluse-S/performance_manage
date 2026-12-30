@@ -75,6 +75,52 @@ export const constantRoutes = [
     ]
   },
   {
+    path: '/monthly',
+    component: Layout,
+    children: [
+      {
+        path: 'tasks',
+        component: () => import('@/views/my/month/taskList'),
+        name: 'AuditList', hidden: true,
+        meta: { title: '审核任务' }
+      },
+
+      {
+        path: 'detail/:id',
+        component: () => import('@/views/my/month/monthlyDetail'),
+        name: 'AuditDetail', hidden: true,
+        meta: { title: '审核详情' },
+        props: true
+      },
+      {
+        path: 'list',
+        component: () => import('@/views/my/month/monthlyList'),
+        name: 'MonthlyList', hidden: true,
+        meta: { title: '月小结列表' }
+      },
+      {
+        path: 'create',
+        component: () => import('@/views/my/month/monthlyEdit'),
+        name: 'MonthlyCreate', hidden: true,
+        meta: { title: '新建报告' }
+      },
+      {
+        path: 'edit/:id',
+        component: () => import('@/views/my/month/monthlyEdit'),
+        name: 'MonthlyEdit', hidden: true,
+        meta: { title: '编辑报告' },
+        props: true
+      },
+      {
+        path: 'detail/:id',
+        component: () => import('@/views/my/month/monthlyDetail'),
+        name: 'MonthlyDetail', hidden: true,
+        meta: { title: '报告详情' },
+        props: true
+      },
+    ]
+  },
+  {
     path: '/user',
     component: Layout,
     hidden: true,

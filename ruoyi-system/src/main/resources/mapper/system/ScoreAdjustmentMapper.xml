@@ -1,0 +1,288 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.ScoreAdjustmentMapper">
+
+    <resultMap id="ScoreAdjustmentStatisticsResult" type="com.ruoyi.common.pojo.ScoreAdjustmentStatistics">
+        <id property="id" column="id"/>
+        <result property="employeeId" column="employee_id"/>
+        <result property="adjustType" column="adjust_type"/>
+        <result property="itemCode" column="item_code"/>
+        <result property="reason" column="reason"/>
+        <result property="evidenceUrl" column="evidence_url"/>
+        <result property="approvalFlow" column="approval_flow"/>
+        <result property="yearQuarter" column="year_quarter"/>
+        <result property="departmentId" column="department_id"/>
+    </resultMap>
+
+    <resultMap id="ScoreAdjustmentResult" type="com.ruoyi.common.pojo.ScoreAdjustment">
+        <id property="id" column="id"/>
+        <result property="category" column="category"/>
+        <result property="reason" column="reason"/>
+        <result property="departmentId" column="department_id"/>
+    </resultMap>
+
+    <resultMap id="ScoreAdjustmentDetailResult" type="com.ruoyi.common.pojo.ScoreAdjustmentDetail">
+        <id property="code" column="code"/>
+        <result property="parentId" column="parent_id"/>
+        <result property="points" column="points"/>
+        <result property="level" column="level"/>
+        <result property="incidentPositive" column="incident_positive"/>
+        <result property="incidentNegative" column="incident_negative"/>
+        <result property="isAnnual" column="is_annual"/>
+    </resultMap>
+
+    <resultMap id="AdjustmentDetailResultMap" type="com.ruoyi.common.pojo.dto.AdjustmentDetailDTO">
+        <result property="id" column="id"/>
+        <result property="deptName" column="dept_name"/>
+        <result property="userName" column="user_name"/>
+        <result property="employeeId" column="employee_id"/>
+        <result property="adjustType" column="adjust_type"/>
+        <result property="itemCode" column="item_code"/>
+        <result property="yearQuarter" column="year_quarter"/>
+        <result property="code" column="code"/>
+        <result property="parentId" column="parent_id"/>
+        <result property="points" column="points"/>
+        <result property="level" column="level"/>
+        <result property="incidentPositive" column="incident_positive"/>
+        <result property="incidentNegative" column="incident_negative"/>
+        <result property="isAnnual" column="is_annual"/>
+        <result property="category" column="category"/>
+        <result property="departmentId" column="department_id"/>
+        <result property="evidenceUrl" column="evidence_url"/>
+        <result property="reason" column="reason"/>
+    </resultMap>
+
+    <resultMap type="SysUser" id="SysUserResult">
+        <id     property="userId"       column="user_id"      />
+        <result property="deptId"       column="dept_id"      />
+        <result property="userName"     column="user_name"    />
+        <result property="nickName"     column="nick_name"    />
+        <result property="email"        column="email"        />
+        <result property="phonenumber"  column="phonenumber"  />
+        <result property="sex"          column="sex"          />
+        <result property="avatar"       column="avatar"       />
+        <result property="password"     column="password"     />
+        <result property="status"       column="status"       />
+        <result property="delFlag"      column="del_flag"     />
+        <result property="loginIp"      column="login_ip"     />
+        <result property="loginDate"    column="login_date"   />
+        <result property="createBy"     column="create_by"    />
+        <result property="createTime"   column="create_time"  />
+        <result property="updateBy"     column="update_by"    />
+        <result property="updateTime"   column="update_time"  />
+        <result property="remark"       column="remark"       />
+    </resultMap>
+
+    <select id="getAdjustment" resultMap="ScoreAdjustmentResult">
+        SELECT *
+        FROM score_adjustment
+        WHERE department_id LIKE CONCAT('%', #{deptId}, '%')
+    </select>
+
+    <select id="getAdjustmentDetail" resultMap="ScoreAdjustmentDetailResult">
+        SELECT *
+        FROM score_adjustment_detail
+        WHERE parent_id = #{parentId}
+    </select>
+
+    <select id="getAdjustmentStatisticsList" resultType="com.ruoyi.common.pojo.dto.EmployeeQuarterlyScoreDTO">
+        SELECT
+        u.user_id AS employee_id,
+        u.user_name,
+        d.dept_name AS department_name,
+        u.sex AS identity,
+        IFNULL(SUM(s.points), 0) AS total_points
+        FROM
+        sys_user u
+        LEFT JOIN
+        score_adjustment_statistics s ON u.user_id = s.employee_id
+        AND s.year_quarter = #{yearQuarter}
+        LEFT JOIN
+        sys_dept d ON u.dept_id = d.dept_id
+        <where>
+            u.user_id not in (1, 2)
+            <if test="userName != null and userName != ''">
+                AND u.user_name LIKE CONCAT('%', #{userName}, '%')
+            </if>
+            <if test="departmentName != null and departmentName != ''">
+                AND d.dept_name LIKE CONCAT('%', #{departmentName}, '%')
+            </if>
+            <if test="identity != null and identity != ''">
+                AND u.sex LIKE CONCAT('%', #{identity}, '%')
+            </if>
+        </where>
+        GROUP BY
+        u.user_id, u.user_name, d.dept_name, u.sex
+        ORDER BY
+        <choose>
+            <when test="sortOrder == 'ascending'">total_points ASC</when>
+            <when test="sortOrder == 'descending'">total_points DESC</when>
+            <otherwise>u.user_id ASC</otherwise>
+        </choose>
+    </select>
+
+    <select id="getAnnualAdjustmentStatisticsList"
+            resultType="com.ruoyi.common.pojo.dto.EmployeeQuarterlyScoreDTO">
+        SELECT
+        u.user_id AS employee_id,
+        u.user_name,
+        d.dept_name AS department_name,
+        IFNULL(SUM(s.points), 0) AS total_points
+        FROM
+        sys_user u
+        LEFT JOIN
+        score_adjustment_statistics s ON u.user_id = s.employee_id
+        AND s.year_quarter LIKE CONCAT( '%', #{yearQuarter}, '%' )
+        LEFT JOIN
+        sys_dept d ON u.dept_id = d.dept_id
+        <where>
+            u.user_id not in (1, 2)
+            <if test="userName != null and userName != ''">
+                AND u.user_name LIKE CONCAT('%', #{userName}, '%')
+            </if>
+            <if test="departmentName != null and departmentName != ''">
+                AND d.dept_name LIKE CONCAT('%', #{departmentName}, '%')
+            </if>
+        </where>
+        GROUP BY
+        u.user_id, u.user_name, d.dept_name
+        ORDER BY
+        u.user_id ASC
+    </select>
+
+    <select id="getAdjustmentStatisticsDetail" resultMap="AdjustmentDetailResultMap">
+        SELECT
+            sas.id,
+            sas.points,
+            sas.employee_id,
+            su.user_name,
+            sd.dept_name,
+            sas.adjust_type,
+            sas.item_code,
+            sas.reason,
+            sas.year_quarter,
+            sad.*,
+            sa.category,
+            sas.department_id
+        FROM
+            score_adjustment_statistics sas
+            JOIN score_adjustment_detail sad ON sas.item_code = sad.code
+            JOIN score_adjustment sa ON sad.parent_id = sa.id
+            JOIN sys_dept sd ON sas.department_id = sd.dept_id
+            LEFT JOIN sys_user su ON sas.employee_id = su.user_id
+        WHERE
+        	sas.year_quarter = #{yearQuarter}
+        	AND sas.employee_id = #{userId}
+    </select>
+
+    <select id="getAnnualMyselfAdjustmentStatisticsList" resultMap="AdjustmentDetailResultMap">
+        SELECT
+            sas.id,
+            sas.points,
+            sas.employee_id,
+            su.user_name,
+            sd.dept_name,
+            sas.adjust_type,
+            sas.item_code,
+            sas.year_quarter,
+            sad.*,
+            sa.category,
+            sas.department_id
+        FROM
+            score_adjustment_statistics sas
+            JOIN score_adjustment_detail sad ON sas.item_code = sad.code
+            JOIN score_adjustment sa ON sad.parent_id = sa.id
+            JOIN sys_dept sd ON sas.department_id = sd.dept_id
+            LEFT JOIN sys_user su ON sas.employee_id = su.user_id
+        WHERE
+        	sas.year_quarter LIKE CONCAT('%', #{yearQuarter}, '%')
+        	AND sas.employee_id = #{userId}
+    </select>
+
+    <select id="getOwnAdjustmentStatisticsDetail" resultMap="AdjustmentDetailResultMap">
+        SELECT
+            sas.id,
+            sas.points,
+            sas.employee_id,
+            su.user_name,
+            sd.dept_name,
+            sas.adjust_type,
+            sas.item_code,
+            sas.year_quarter,
+            sas.evidence_url,
+            sas.reason,
+            sad.*,
+            sa.category,
+            sa.department_id
+        FROM
+            score_adjustment_statistics sas
+            JOIN score_adjustment_detail sad ON sas.item_code = sad.code
+            JOIN score_adjustment sa ON sad.parent_id = sa.id
+            JOIN sys_dept sd ON sa.department_id = sd.dept_id
+            LEFT JOIN sys_user su ON sas.employee_id = su.user_id
+        WHERE
+        	sas.id = #{id}
+    </select>
+
+    <select id="getAdjustmentIndexList" resultMap="AdjustmentDetailResultMap">
+        SELECT
+        d.`code`,
+        a.category,
+        d.`level`,
+        d.points,
+        GROUP_CONCAT(DISTINCT dept.dept_name SEPARATOR '、') AS dept_name,
+        d.incident_positive,
+        d.incident_negative,
+        d.is_annual
+        FROM
+        score_adjustment_detail d
+        LEFT JOIN score_adjustment a ON d.parent_id = a.id
+        LEFT JOIN sys_dept dept ON FIND_IN_SET(dept.dept_id, a.department_id)
+        <where>
+            <if test="category != null and category != ''">
+                AND a.category LIKE CONCAT('%', #{category}, '%')
+            </if>
+            <if test="deptName != null and deptName != ''">
+                AND (
+                <foreach collection="deptName.split('、')" item="name" separator=" OR ">
+                    dept.dept_name LIKE CONCAT('%', #{name}, '%')
+                </foreach>
+                )
+            </if>
+        </where>
+        GROUP BY d.code, a.category, d.level, d.points,
+        d.incident_positive, d.incident_negative, d.is_annual
+        ORDER BY d.code ASC
+    </select>
+
+    <select id="getAdjustmentSum" resultMap="ScoreAdjustmentDetailResult">
+        SELECT code, incident_positive, incident_negative, is_annual FROM score_adjustment_detail
+    </select>
+
+    <select id="getUser" resultMap="SysUserResult">
+        select * from sys_user WHERE user_id not in (1, 2)
+    </select>
+
+    <select id="getAdjustmentStatisticsListEXCEL"
+            resultType="com.ruoyi.common.pojo.dto.EmployeeQuarterlyScoreExcelDTO">
+        SELECT
+            d.dept_name AS "deptName",  -- 对应 DTO 的 departmentName
+            d.leader AS "leader",             -- 对应 DTO 的 leader
+            sa.category AS "category",        -- 对应 DTO 的 category
+            sad.`level` AS "level",           -- 对应 DTO 的 level
+            sas.reason AS "reason",           -- 对应 DTO 的 reason
+            sad.points AS "points",           -- 对应 DTO 的 points
+            u.user_name AS "userName",        -- 对应 DTO 的 userName
+            sas.points AS "score",            -- 对应 DTO 的 score
+            sas.year_quarter AS "yearQuarter" -- 对应 DTO 的 yearQuarter
+        FROM score_adjustment_statistics sas
+        JOIN sys_user u ON u.user_id = sas.employee_id
+        JOIN sys_dept d ON d.dept_id = u.dept_id
+        JOIN score_adjustment_detail sad ON sad.`code` = sas.item_code
+        JOIN score_adjustment sa ON sa.id = sad.parent_id
+        WHERE sas.year_quarter LIKE CONCAT('%', #{yearQuarter}, '%')
+    </select>
+
+</mapper>

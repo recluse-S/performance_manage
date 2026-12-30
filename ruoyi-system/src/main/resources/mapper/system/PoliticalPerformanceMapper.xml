@@ -1,0 +1,245 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.PoliticalPerformanceMapper">
+
+    <resultMap id="BaseResultMap" type="com.ruoyi.common.pojo.PoliticalPerformance">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="assess_id" property="assessId"/>
+        <result column="explanation" property="explanation"/>
+        <result column="core" property="core"/>
+        <result column="year_quarter" property="yearQuarter"/>
+        <result column="vote_time" property="voteTime"/>
+    </resultMap>
+
+    <resultMap id="PoliticalPerformanceResultMap" type="com.ruoyi.common.pojo.PoliticalPerformanceListVO">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="assess_id" property="assessId"/>
+        <result column="year_quarter" property="yearQuarter"/>
+        <result column="score" property="core"/>
+        <result column="explanation" property="explanation"/>
+        <result column="vote_time" property="voteTime"/>
+        <result column="assessed_name" property="assessedName"/>
+        <result column="assessor_name" property="assessorName"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.ruoyi.common.pojo.PoliticalPerformance" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO political_performance
+            (user_id, assess_id, explanation, core, year_quarter, vote_time)
+        VALUES
+            (#{userId}, #{assessId}, #{explanation}, #{core}, #{yearQuarter}, #{voteTime})
+    </insert>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT * FROM political_performance WHERE id = #{id}
+    </select>
+
+    <select id="selectByUserId" resultMap="BaseResultMap">
+        SELECT * FROM political_performance WHERE user_id = #{userId} AND year_quarter LIKE '%Q%'
+    </select>
+
+    <select id="myAnnualPerformance" resultMap="BaseResultMap">
+        SELECT * FROM political_performance WHERE user_id = #{userId} AND year_quarter NOT LIKE '%Q%'
+    </select>
+
+    <select id="selectByUserAndQuarter" resultMap="BaseResultMap">
+        SELECT * FROM political_performance
+        WHERE user_id = #{userId} AND year_quarter = #{yearQuarter}
+    </select>
+
+    <select id="selectAssessedUserIds" resultType="java.lang.Long">
+        SELECT user_id FROM political_performance WHERE year_quarter = #{yearQuarter}
+    </select>
+
+    <!-- 分页查询被考核人员列表 -->
+    <select id="selectPage" parameterType="map" resultMap="PoliticalPerformanceResultMap">
+        SELECT
+        pp.id,
+        pp.user_id,
+        pp.year_quarter,
+        pp.core AS score,
+        pp.vote_time,
+        pp.assess_id,
+        pp.explanation,
+        assessed.user_name AS assessed_name,
+        assessor.user_name AS assessor_name
+        FROM political_performance pp
+        LEFT JOIN sys_user assessed ON pp.user_id = assessed.user_id
+        LEFT JOIN sys_user assessor ON pp.assess_id = assessor.user_id
+        <where>
+            pp.year_quarter LIKE '%Q%'
+            <!-- 通用搜索（按季度或姓名） -->
+            <if test="search != null and search != ''">
+                AND (pp.year_quarter LIKE CONCAT('%', #{search}, '%')
+                OR assessed.user_name LIKE CONCAT('%', #{search}, '%')
+                OR assessor.user_name LIKE CONCAT('%', #{search}, '%'))
+            </if>
+            <!-- 被考核人过滤 -->
+            <if test="userId != null">
+                AND pp.user_id = #{userId}
+            </if>
+            <!-- 考核人过滤 -->
+            <if test="assessorId != null">
+                AND pp.assess_id = #{assessorId}
+            </if>
+            <!-- 季度范围过滤 -->
+            <if test="startQuarter != null and endQuarter != null">
+                AND pp.year_quarter BETWEEN #{startQuarter} AND #{endQuarter}
+            </if>
+        </where>
+        ORDER BY pp.year_quarter DESC, pp.vote_time DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <!-- 获取记录总数 -->
+    <select id="count" parameterType="map" resultType="int">
+        SELECT COUNT(DISTINCT pp.id)
+        FROM political_performance pp
+        LEFT JOIN sys_user assessed ON pp.user_id = assessed.user_id
+        LEFT JOIN sys_user assessor ON pp.assess_id = assessor.user_id
+        <where>
+            <if test="search != null and search != ''">
+                AND (pp.year_quarter LIKE CONCAT('%', #{search}, '%')
+                OR assessed.user_name LIKE CONCAT('%', #{search}, '%')
+                OR assessor.user_name LIKE CONCAT('%', #{search}, '%'))
+            </if>
+            <if test="userId != null">
+                AND pp.user_id = #{userId}
+            </if>
+            <if test="assessorId != null">
+                AND pp.assess_id = #{assessorId}
+            </if>
+            <if test="startQuarter != null and endQuarter != null">
+                AND pp.year_quarter BETWEEN #{startQuarter} AND #{endQuarter}
+            </if>
+        </where>
+    </select>
+
+    <!-- 获取所有季度列表 -->
+    <select id="selectAllQuarters" resultType="string">
+        SELECT DISTINCT year_quarter
+        FROM political_performance
+        ORDER BY year_quarter DESC
+    </select>
+
+    <select id="selectUserList" resultMap="SysUserResult">
+        SELECT
+        u.*,
+        pp.id,
+        pp.assess_id,
+        d.dept_name,
+        pp.core,
+        pp.year_quarter,
+        pp.explanation,
+        pp.vote_time,
+        a.user_name AS assess_name ,
+        CASE
+        WHEN pp.year_quarter = #{currentQuarter} THEN 'current'
+        WHEN pp.year_quarter IS NULL THEN 'unstart'
+        ELSE 'history'
+        END AS quarter_status
+        FROM sys_user u
+        LEFT JOIN sys_dept d ON u.dept_id = d.dept_id
+        LEFT JOIN political_performance pp ON u.user_id = pp.user_id
+        AND pp.year_quarter = #{selectedQuarter}
+        LEFT JOIN sys_user a ON pp.assess_id = a.user_id -- 关联打分人信息
+        WHERE u.user_id not in (1, 2)
+        AND (
+        pp.year_quarter IS NULL
+        OR pp.year_quarter = #{selectedQuarter}
+        )
+        <if test="phonenumber != null and phonenumber != ''">
+            AND u.phonenumber like concat('%', #{phonenumber}, '%')
+        </if>
+        <if test="userName != null and userName != ''">
+            AND u.user_name like concat('%', #{userName}, '%')
+        </if>
+        <if test="deptName != null and deptName != ''">
+            AND d.dept_name like concat('%', #{deptName}, '%')
+        </if>
+    </select>
+
+    <select id="getPoliticalScoreListEXCEL"
+            resultType="com.ruoyi.common.pojo.dto.PoliticalPerformanceExcelDTO">
+        SELECT
+            d.dept_name AS "deptName",
+            d.leader AS "leader",
+            u.user_name AS "userName",
+            p.core AS score,
+            p.explanation AS "explanation"
+        FROM political_performance p
+        JOIN sys_user u ON u.user_id = p.user_id
+        JOIN sys_dept d ON d.dept_id = u.dept_id
+        WHERE p.year_quarter = #{yearQuarter}
+    </select>
+
+    <!-- 插入评分记录（自动设置季度） -->
+    <insert id="insertPerformance" parameterType="com.ruoyi.common.pojo.PoliticalPerformance">
+        INSERT INTO political_performance (
+            user_id,
+            assess_id,
+            explanation,
+            core,
+            year_quarter,
+            vote_time
+        ) VALUES (
+                     #{userId},
+                     #{assessId},
+                     #{explanation},
+                     #{core},
+                     DATE_FORMAT(DATE_ADD(NOW(), INTERVAL 1 QUARTER), '%YQ%q'),
+                     NOW()
+                 )
+    </insert>
+
+    <update id="updateById" parameterType="com.ruoyi.common.pojo.PoliticalPerformance">
+        UPDATE political_performance
+        <set>
+            <if test="core != null and core != ''">
+                core = #{core},
+            </if>
+            <if test="explanation != null">
+                explanation = #{explanation},
+            </if>
+            <if test="voteTime != null">
+                vote_time = #{voteTime},
+            </if>
+            <if test="assessId != null">
+                assess_id = #{assessId},
+            </if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <resultMap type="com.ruoyi.common.pojo.PoliticalPerformanceAssessListVO" id="SysUserResult">
+        <id     property="id"           column="id"           />
+        <id     property="userId"       column="user_id"      />
+        <result property="deptId"       column="dept_id"      />
+        <result property="deptName"       column="dept_name"      />
+        <result property="userName"     column="user_name"    />
+        <result property="nickName"     column="nick_name"    />
+        <result property="email"        column="email"        />
+        <result property="phonenumber"  column="phonenumber"  />
+        <result property="sex"          column="sex"          />
+        <result property="core"          column="core"          />
+        <result property="yearQuarter"          column="year_quarter"          />
+        <result property="explanation"          column="explanation"          />
+        <result property="quarterStatus"          column="quarter_status"          />
+        <result property="assessId"          column="assess_id"          />
+        <result property="assessName"          column="assess_name"          />
+
+        <result property="voteTime"          column="vote_time"          />
+        <result property="status"       column="status"       />
+        <result property="delFlag"      column="del_flag"     />
+        <result property="createBy"     column="create_by"    />
+        <result property="createTime"   column="create_time"  />
+        <result property="updateBy"     column="update_by"    />
+        <result property="updateTime"   column="update_time"  />
+        <result property="remark"       column="remark"       />
+         </resultMap>
+
+
+</mapper>
